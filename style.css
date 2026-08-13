@@ -1,0 +1,3363 @@
+/* =========================================================
+   SKY BIRD 3D
+   COMPLETE JAVASCRIPT
+========================================================= */
+
+
+/* =========================================================
+   SAVED DATA
+========================================================= */
+
+const save = {
+
+    best:
+        Number(
+            localStorage.getItem("best") || 0
+        ),
+
+    coins:
+        Number(
+            localStorage.getItem("coins") || 0
+        ),
+
+    games:
+        Number(
+            localStorage.getItem("games") || 0
+        ),
+
+    blue:
+        localStorage.getItem("blue")
+        === "true",
+
+    purple:
+        localStorage.getItem("purple")
+        === "true",
+
+    green:
+        localStorage.getItem("green")
+        === "true",
+
+    startingShield:
+        localStorage.getItem("startingShield")
+        === "true",
+
+    selectedColor:
+        localStorage.getItem("selectedColor")
+        || "ffd21f",
+
+    score20:
+        localStorage.getItem("score20")
+        === "true",
+
+    score100:
+        localStorage.getItem("score100")
+        === "true",
+
+    coin50:
+        localStorage.getItem("coin50")
+        === "true",
+
+    sound:
+        localStorage.getItem("sound")
+        !== "false",
+
+    night:
+        localStorage.getItem("night")
+        === "true"
+
+};
+
+
+function saveData() {
+
+    Object.keys(save).forEach(
+        key => {
+
+            localStorage.setItem(
+                key,
+                save[key]
+            );
+
+        }
+    );
+
+}
+
+
+/* =========================================================
+   DIFFICULTY
+========================================================= */
+
+let difficulty = "normal";
+
+
+const difficultySettings = {
+
+    easy: {
+        gravity: 13,
+        flap: 7,
+        speed: 4.5,
+        gap: 5.5,
+        interval: 2.0
+    },
+
+    normal: {
+        gravity: 17,
+        flap: 8,
+        speed: 6,
+        gap: 4.5,
+        interval: 1.6
+    },
+
+    hard: {
+        gravity: 21,
+        flap: 9,
+        speed: 8,
+        gap: 3.5,
+        interval: 1.25
+    }
+
+};
+
+
+/* =========================================================
+   THREE.JS VARIABLES
+========================================================= */
+
+let scene;
+
+let camera;
+
+let renderer;
+
+let bird;
+
+let pipes = [];
+
+let coins = [];
+
+let powerups = [];
+
+let clouds = [];
+
+let particles = [];
+
+let gameState = "menu";
+
+let score = 0;
+
+let gameCoins = 0;
+
+let velocity = 0;
+
+let speed = 6;
+
+let pipeTimer = 0;
+
+let difficultyTimer = 0;
+
+let shieldPower = 0;
+
+let slowPower = 0;
+
+let magnetPower = 0;
+
+let audioContext = null;
+
+const clock =
+    new THREE.Clock();
+
+
+/* =========================================================
+   INITIALIZATION
+========================================================= */
+
+function init() {
+
+    scene =
+        new THREE.Scene();
+
+    updateSky();
+
+
+    camera =
+        new THREE.PerspectiveCamera(
+
+            65,
+
+            window.innerWidth /
+            window.innerHeight,
+
+            .1,
+
+            200
+
+        );
+
+
+    camera.position.set(
+        0,
+        1,
+        18
+    );
+
+
+    renderer =
+        new THREE.WebGLRenderer({
+
+            antialias: true
+
+        });
+
+
+    renderer.setSize(
+        window.innerWidth,
+        window.innerHeight
+    );
+
+
+    renderer.setPixelRatio(
+        Math.min(
+            window.devicePixelRatio,
+            2
+        )
+    );
+
+
+    renderer.shadowMap.enabled =
+        true;
+
+
+    document
+        .getElementById("game")
+        .appendChild(
+            renderer.domElement
+        );
+
+
+    createLighting();
+
+    createSun();
+
+    createGround();
+
+    createMountains();
+
+    createClouds();
+
+    setupEvents();
+
+    updateHUD();
+
+    updateSettings();
+
+    animate();
+
+}
+
+
+/* =========================================================
+   SKY
+========================================================= */
+
+function updateSky() {
+
+    if (!scene)
+        return;
+
+
+    scene.background =
+        new THREE.Color(
+
+            save.night
+                ? 0x071638
+                : 0x59d9ff
+
+        );
+
+}
+
+
+/* =========================================================
+   LIGHT
+========================================================= */
+
+function createLighting() {
+
+    const hemisphere =
+        new THREE.HemisphereLight(
+
+            0xffffff,
+
+            0x355535,
+
+            save.night
+                ? .8
+                : 2
+
+        );
+
+
+    scene.add(
+        hemisphere
+    );
+
+
+    const light =
+        new THREE.DirectionalLight(
+
+            0xffffff,
+
+            save.night
+                ? .7
+                : 3
+
+        );
+
+
+    light.position.set(
+        10,
+        20,
+        10
+    );
+
+
+    light.castShadow =
+        true;
+
+
+    scene.add(
+        light
+    );
+
+}
+
+
+/* =========================================================
+   SUN
+========================================================= */
+
+function createSun() {
+
+    const sun =
+        new THREE.Mesh(
+
+            new THREE.SphereGeometry(
+                2.5,
+                24,
+                24
+            ),
+
+            new THREE.MeshBasicMaterial({
+
+                color:
+                    save.night
+                        ? 0xdde7ff
+                        : 0xffef72
+
+            })
+
+        );
+
+
+    sun.position.set(
+        15,
+        12,
+        -30
+    );
+
+
+    scene.add(
+        sun
+    );
+
+}
+
+
+/* =========================================================
+   GROUND
+========================================================= */
+
+function createGround() {
+
+    const ground =
+        new THREE.Mesh(
+
+            new THREE.BoxGeometry(
+                100,
+                1,
+                45
+            ),
+
+            new THREE.MeshStandardMaterial({
+
+                color:
+                    save.night
+                        ? 0x173d1c
+                        : 0x43aa27
+
+            })
+
+        );
+
+
+    ground.position.y =
+        -5;
+
+
+    scene.add(
+        ground
+    );
+
+
+    const grass =
+        new THREE.Mesh(
+
+            new THREE.BoxGeometry(
+                100,
+                .3,
+                45
+            ),
+
+            new THREE.MeshStandardMaterial({
+
+                color:
+                    save.night
+                        ? 0x28532a
+                        : 0x75d53b
+
+            })
+
+        );
+
+
+    grass.position.y =
+        -4.4;
+
+
+    scene.add(
+        grass
+    );
+
+}
+
+
+/* =========================================================
+   MOUNTAINS
+========================================================= */
+
+function createMountains() {
+
+    for (
+        let i = 0;
+        i < 18;
+        i++
+    ) {
+
+        const mountain =
+            new THREE.Mesh(
+
+                new THREE.ConeGeometry(
+
+                    4 +
+                    Math.random() * 4,
+
+                    8 +
+                    Math.random() * 7,
+
+                    4
+
+                ),
+
+                new THREE.MeshStandardMaterial({
+
+                    color:
+                        save.night
+                            ? 0x172d3a
+                            : 0x668c70
+
+                })
+
+            );
+
+
+        mountain.position.set(
+
+            -40 +
+            i * 5,
+
+            -1,
+
+            -10
+
+        );
+
+
+        scene.add(
+            mountain
+        );
+
+    }
+
+}
+
+
+/* =========================================================
+   CLOUDS
+========================================================= */
+
+function createCloud() {
+
+    const group =
+        new THREE.Group();
+
+
+    for (
+        let i = 0;
+        i < 5;
+        i++
+    ) {
+
+        const cloud =
+            new THREE.Mesh(
+
+                new THREE.SphereGeometry(
+
+                    1 +
+                    Math.random() * .5,
+
+                    16,
+
+                    16
+
+                ),
+
+                new THREE.MeshStandardMaterial({
+
+                    color:
+                        save.night
+                            ? 0x58647b
+                            : 0xffffff
+
+                })
+
+            );
+
+
+        cloud.position.set(
+
+            i * 1.1,
+
+            Math.random() * .5,
+
+            0
+
+        );
+
+
+        group.add(
+            cloud
+        );
+
+    }
+
+
+    group.position.set(
+
+        30 +
+        Math.random() * 50,
+
+        3 +
+        Math.random() * 8,
+
+        -8
+
+    );
+
+
+    scene.add(
+        group
+    );
+
+
+    clouds.push(
+        group
+    );
+
+}
+
+
+function createClouds() {
+
+    for (
+        let i = 0;
+        i < 12;
+        i++
+    ) {
+
+        createCloud();
+
+    }
+
+}
+
+
+function updateClouds(dt) {
+
+    clouds.forEach(
+        cloud => {
+
+            cloud.position.x -=
+                dt * .45;
+
+
+            if (
+                cloud.position.x <
+                -45
+            ) {
+
+                cloud.position.x =
+                    45;
+
+            }
+
+        }
+    );
+
+}
+
+
+/* =========================================================
+   BIRD
+========================================================= */
+
+function createBird() {
+
+    const group =
+        new THREE.Group();
+
+
+    const color =
+        Number(
+            "0x" +
+            save.selectedColor
+        );
+
+
+    /* BODY */
+
+    const body =
+        new THREE.Mesh(
+
+            new THREE.SphereGeometry(
+                .72,
+                32,
+                24
+            ),
+
+            new THREE.MeshStandardMaterial({
+
+                color: color,
+
+                roughness: .3
+
+            })
+
+        );
+
+
+    body.scale.set(
+        1.25,
+        1,
+        1
+    );
+
+
+    body.castShadow =
+        true;
+
+
+    group.add(
+        body
+    );
+
+
+    /* LEFT EYE */
+
+    const leftEye =
+        new THREE.Mesh(
+
+            new THREE.SphereGeometry(
+                .25,
+                20,
+                20
+            ),
+
+            new THREE.MeshStandardMaterial({
+
+                color: 0xffffff
+
+            })
+
+        );
+
+
+    leftEye.position.set(
+        .42,
+        .28,
+        -.52
+    );
+
+
+    group.add(
+        leftEye
+    );
+
+
+    /* RIGHT EYE */
+
+    const rightEye =
+        new THREE.Mesh(
+
+            new THREE.SphereGeometry(
+                .25,
+                20,
+                20
+            ),
+
+            new THREE.MeshStandardMaterial({
+
+                color: 0xffffff
+
+            })
+
+        );
+
+
+    rightEye.position.set(
+        .42,
+        .28,
+        .52
+    );
+
+
+    group.add(
+        rightEye
+    );
+
+
+    /* LEFT PUPIL */
+
+    const leftPupil =
+        new THREE.Mesh(
+
+            new THREE.SphereGeometry(
+                .11,
+                16,
+                16
+            ),
+
+            new THREE.MeshStandardMaterial({
+
+                color: 0x000000
+
+            })
+
+        );
+
+
+    leftPupil.position.set(
+        .58,
+        .28,
+        -.62
+    );
+
+
+    group.add(
+        leftPupil
+    );
+
+
+    /* RIGHT PUPIL */
+
+    const rightPupil =
+        new THREE.Mesh(
+
+            new THREE.SphereGeometry(
+                .11,
+                16,
+                16
+            ),
+
+            new THREE.MeshStandardMaterial({
+
+                color: 0x000000
+
+            })
+
+        );
+
+
+    rightPupil.position.set(
+        .58,
+        .28,
+        .62
+    );
+
+
+    group.add(
+        rightPupil
+    );
+
+
+    /* BEAK */
+
+    const upperBeak =
+        new THREE.Mesh(
+
+            new THREE.ConeGeometry(
+                .30,
+                .85,
+                4
+            ),
+
+            new THREE.MeshStandardMaterial({
+
+                color: 0xff8c00
+
+            })
+
+        );
+
+
+    upperBeak.rotation.z =
+        -Math.PI / 2;
+
+
+    upperBeak.position.set(
+        .95,
+        .04,
+        0
+    );
+
+
+    group.add(
+        upperBeak
+    );
+
+
+    const lowerBeak =
+        new THREE.Mesh(
+
+            new THREE.ConeGeometry(
+                .23,
+                .65,
+                4
+            ),
+
+            new THREE.MeshStandardMaterial({
+
+                color: 0xffb000
+
+            })
+
+        );
+
+
+    lowerBeak.rotation.z =
+        Math.PI / 2;
+
+
+    lowerBeak.position.set(
+        .95,
+        -.17,
+        0
+    );
+
+
+    group.add(
+        lowerBeak
+    );
+
+
+    /* MOUTH */
+
+    const mouth =
+        new THREE.Mesh(
+
+            new THREE.BoxGeometry(
+                .08,
+                .05,
+                .45
+            ),
+
+            new THREE.MeshBasicMaterial({
+
+                color: 0x331100
+
+            })
+
+        );
+
+
+    mouth.position.set(
+        1.25,
+        -.08,
+        0
+    );
+
+
+    group.add(
+        mouth
+    );
+
+
+    /* WINGS */
+
+    const wing =
+        new THREE.Mesh(
+
+            new THREE.SphereGeometry(
+                .48,
+                20,
+                16
+            ),
+
+            new THREE.MeshStandardMaterial({
+
+                color: color
+
+            })
+
+        );
+
+
+    wing.scale.set(
+        .9,
+        .4,
+        1
+    );
+
+
+    wing.position.set(
+        -.25,
+        -.20,
+        -.60
+    );
+
+
+    group.add(
+        wing
+    );
+
+
+    const wing2 =
+        wing.clone();
+
+
+    wing2.position.z =
+        .60;
+
+
+    group.add(
+        wing2
+    );
+
+
+    /* TAIL */
+
+    const tail =
+        new THREE.Mesh(
+
+            new THREE.ConeGeometry(
+                .38,
+                .9,
+                3
+            ),
+
+            new THREE.MeshStandardMaterial({
+
+                color: color
+
+            })
+
+        );
+
+
+    tail.rotation.z =
+        Math.PI / 2;
+
+
+    tail.position.set(
+        -.95,
+        0,
+        0
+    );
+
+
+    group.add(
+        tail
+    );
+
+
+    group.position.set(
+        -4,
+        1,
+        0
+    );
+
+
+    return group;
+
+}
+
+
+/* =========================================================
+   PIPE
+========================================================= */
+
+function createPipe(
+    height,
+    capTop
+) {
+
+    const group =
+        new THREE.Group();
+
+
+    const material =
+        new THREE.MeshStandardMaterial({
+
+            color: 0x19b936,
+
+            roughness: .35
+
+        });
+
+
+    const body =
+        new THREE.Mesh(
+
+            new THREE.CylinderGeometry(
+                1,
+                1,
+                height,
+                24
+            ),
+
+            material
+
+        );
+
+
+    group.add(
+        body
+    );
+
+
+    const cap =
+        new THREE.Mesh(
+
+            new THREE.CylinderGeometry(
+                1.3,
+                1.3,
+                .55,
+                24
+            ),
+
+            material
+
+        );
+
+
+    cap.position.y =
+        capTop
+            ? height / 2
+            : -height / 2;
+
+
+    group.add(
+        cap
+    );
+
+
+    return group;
+
+}
+
+
+/* =========================================================
+   SPAWN PIPE
+========================================================= */
+
+function spawnPipe() {
+
+    const setting =
+        difficultySettings[
+            difficulty
+        ];
+
+
+    const gap =
+        Math.max(
+
+            3,
+
+            setting.gap -
+            score * .005
+
+        );
+
+
+    const center =
+        -1 +
+        Math.random() * 4;
+
+
+    const height =
+        15;
+
+
+    const top =
+        createPipe(
+            height,
+            true
+        );
+
+
+    const bottom =
+        createPipe(
+            height,
+            false
+        );
+
+
+    top.position.set(
+
+        22,
+
+        center +
+        gap / 2 +
+        height / 2,
+
+        0
+
+    );
+
+
+    bottom.position.set(
+
+        22,
+
+        center -
+        gap / 2 -
+        height / 2,
+
+        0
+
+    );
+
+
+    scene.add(
+        top
+    );
+
+    scene.add(
+        bottom
+    );
+
+
+    pipes.push({
+
+        top: top,
+
+        bottom: bottom,
+
+        x: 22,
+
+        center: center,
+
+        gap: gap,
+
+        passed: false
+
+    });
+
+
+    if (
+        Math.random() < .85
+    ) {
+
+        spawnCoin(
+            22,
+            center
+        );
+
+    }
+
+
+    if (
+        Math.random() < .25
+    ) {
+
+        spawnPowerup(
+            23,
+            center
+        );
+
+    }
+
+}
+
+
+/* =========================================================
+   COIN
+========================================================= */
+
+function spawnCoin(
+    x,
+    y
+) {
+
+    const coin =
+        new THREE.Mesh(
+
+            new THREE.TorusGeometry(
+                .42,
+                .13,
+                12,
+                32
+            ),
+
+            new THREE.MeshStandardMaterial({
+
+                color: 0xffd000,
+
+                metalness: 1,
+
+                roughness: .12
+
+            })
+
+        );
+
+
+    coin.position.set(
+        x,
+        y,
+        0
+    );
+
+
+    scene.add(
+        coin
+    );
+
+
+    coins.push({
+        mesh: coin
+    });
+
+}
+
+
+/* =========================================================
+   POWERUPS
+========================================================= */
+
+function spawnPowerup(
+    x,
+    y
+) {
+
+    const types = [
+        "shield",
+        "slow",
+        "magnet"
+    ];
+
+
+    const type =
+        types[
+            Math.floor(
+                Math.random() *
+                types.length
+            )
+        ];
+
+
+    const color = {
+
+        shield: 0x00ffff,
+
+        slow: 0x5555ff,
+
+        magnet: 0xff00ff
+
+    }[type];
+
+
+    const power =
+        new THREE.Mesh(
+
+            new THREE.IcosahedronGeometry(
+                .55,
+                1
+            ),
+
+            new THREE.MeshStandardMaterial({
+
+                color: color,
+
+                emissive: color,
+
+                emissiveIntensity: .7
+
+            })
+
+        );
+
+
+    power.position.set(
+        x,
+        y,
+        0
+    );
+
+
+    scene.add(
+        power
+    );
+
+
+    powerups.push({
+
+        mesh: power,
+
+        type: type
+
+    });
+
+}
+
+
+/* =========================================================
+   START GAME
+========================================================= */
+
+function startGame() {
+
+    clearObjects();
+
+
+    score = 0;
+
+    gameCoins = 0;
+
+    velocity = 0;
+
+    pipeTimer = 0;
+
+    difficultyTimer = 0;
+
+
+    speed =
+        difficultySettings[
+            difficulty
+        ].speed;
+
+
+    shieldPower =
+        save.startingShield
+            ? 8
+            : 0;
+
+
+    slowPower = 0;
+
+    magnetPower = 0;
+
+
+    bird =
+        createBird();
+
+
+    scene.add(
+        bird
+    );
+
+
+    gameState =
+        "playing";
+
+
+    save.games++;
+
+    saveData();
+
+
+    hideScreens();
+
+    updateHUD();
+
+    updatePowerHUD();
+
+
+    flap();
+
+}
+
+
+/* =========================================================
+   CLEAR OBJECTS
+========================================================= */
+
+function clearObjects() {
+
+    pipes.forEach(
+        p => {
+
+            scene.remove(
+                p.top
+            );
+
+            scene.remove(
+                p.bottom
+            );
+
+        }
+    );
+
+
+    coins.forEach(
+        c => {
+
+            scene.remove(
+                c.mesh
+            );
+
+        }
+    );
+
+
+    powerups.forEach(
+        p => {
+
+            scene.remove(
+                p.mesh
+            );
+
+        }
+    );
+
+
+    particles.forEach(
+        p => {
+
+            scene.remove(
+                p
+            );
+
+        }
+    );
+
+
+    pipes = [];
+
+    coins = [];
+
+    powerups = [];
+
+    particles = [];
+
+
+    if (bird) {
+
+        scene.remove(
+            bird
+        );
+
+        bird = null;
+
+    }
+
+}
+
+
+/* =========================================================
+   FLY
+========================================================= */
+
+function flap() {
+
+    if (
+        gameState === "menu"
+    ) {
+
+        startGame();
+
+        return;
+
+    }
+
+
+    if (
+        gameState === "gameover"
+    ) {
+
+        startGame();
+
+        return;
+
+    }
+
+
+    if (
+        gameState !== "playing"
+    ) {
+
+        return;
+
+    }
+
+
+    velocity =
+        difficultySettings[
+            difficulty
+        ].flap;
+
+
+    playSound(
+        550,
+        .08
+    );
+
+
+    createParticles(
+        bird.position,
+        0xffffff,
+        4
+    );
+
+}
+
+
+/* =========================================================
+   UPDATE BIRD
+========================================================= */
+
+function updateBird(dt) {
+
+    const setting =
+        difficultySettings[
+            difficulty
+        ];
+
+
+    velocity -=
+        setting.gravity *
+        dt;
+
+
+    bird.position.y +=
+        velocity *
+        dt;
+
+
+    bird.rotation.z =
+        THREE.MathUtils.clamp(
+
+            velocity * .09,
+
+            -.5,
+
+            1
+
+        );
+
+
+    const wing1 =
+        bird.children[7];
+
+
+    const wing2 =
+        bird.children[8];
+
+
+    const animation =
+        Math.sin(
+            performance.now() * .02
+        ) * .55;
+
+
+    if (wing1)
+        wing1.rotation.z =
+            animation;
+
+
+    if (wing2)
+        wing2.rotation.z =
+            animation;
+
+
+    if (
+        bird.position.y <
+        -3.8
+    ) {
+
+        if (
+            shieldPower > 0
+        ) {
+
+            shieldPower = 0;
+
+            bird.position.y =
+                -3;
+
+            velocity = 6;
+
+            showMessage(
+                "SHIELD SAVED YOU!"
+            );
+
+        }
+        else {
+
+            gameOver();
+
+        }
+
+    }
+
+
+    if (
+        bird.position.y > 7
+    ) {
+
+        bird.position.y = 7;
+
+        velocity = 0;
+
+    }
+
+}
+
+
+/* =========================================================
+   PIPE COLLISION
+========================================================= */
+
+function pipeCollision(pipe) {
+
+    if (
+        Math.abs(
+            bird.position.x -
+            pipe.x
+        ) > 1.3
+    ) {
+
+        return false;
+
+    }
+
+
+    const vertical =
+        Math.abs(
+
+            bird.position.y -
+            pipe.center
+
+        );
+
+
+    return (
+
+        vertical >
+        pipe.gap / 2 -
+        .65
+
+    );
+
+}
+
+
+/* =========================================================
+   UPDATE PIPES
+========================================================= */
+
+function updatePipes(dt) {
+
+    let currentSpeed =
+        speed;
+
+
+    if (
+        slowPower > 0
+    ) {
+
+        currentSpeed *= .45;
+
+    }
+
+
+    for (
+        let i =
+            pipes.length - 1;
+
+        i >= 0;
+
+        i--
+    ) {
+
+        const pipe =
+            pipes[i];
+
+
+        pipe.x -=
+            currentSpeed *
+            dt;
+
+
+        pipe.top.position.x =
+            pipe.x;
+
+
+        pipe.bottom.position.x =
+            pipe.x;
+
+
+        if (
+            !pipe.passed &&
+            pipe.x < -4
+        ) {
+
+            pipe.passed = true;
+
+            score++;
+
+            playSound(
+                750,
+                .1
+            );
+
+            updateHUD();
+
+        }
+
+
+        if (
+            pipeCollision(pipe)
+        ) {
+
+            if (
+                shieldPower > 0
+            ) {
+
+                shieldPower = 0;
+
+                createParticles(
+                    bird.position,
+                    0x00ffff,
+                    30
+                );
+
+                showMessage(
+                    "SHIELD!"
+                );
+
+            }
+            else {
+
+                gameOver();
+
+                return;
+
+            }
+
+        }
+
+
+        if (
+            pipe.x < -25
+        ) {
+
+            scene.remove(
+                pipe.top
+            );
+
+            scene.remove(
+                pipe.bottom
+            );
+
+            pipes.splice(
+                i,
+                1
+            );
+
+        }
+
+    }
+
+}
+
+
+/* =========================================================
+   UPDATE COINS
+========================================================= */
+
+function updateCoins(dt) {
+
+    for (
+        let i =
+            coins.length - 1;
+
+        i >= 0;
+
+        i--
+    ) {
+
+        const coin =
+            coins[i];
+
+
+        coin.mesh.rotation.y +=
+            dt * 7;
+
+
+        coin.mesh.position.x -=
+            speed * dt;
+
+
+        if (
+            magnetPower > 0
+        ) {
+
+            const distance =
+                bird.position.distanceTo(
+                    coin.mesh.position
+                );
+
+
+            if (
+                distance < 7
+            ) {
+
+                const direction =
+                    bird.position
+                        .clone()
+                        .sub(
+                            coin.mesh.position
+                        )
+                        .normalize();
+
+
+                coin.mesh.position.addScaledVector(
+                    direction,
+                    dt * 8
+                );
+
+            }
+
+        }
+
+
+        if (
+            bird.position.distanceTo(
+                coin.mesh.position
+            ) < 1.2
+        ) {
+
+            gameCoins++;
+
+            score += 2;
+
+
+            playSound(
+                950,
+                .1
+            );
+
+
+            createParticles(
+                coin.mesh.position,
+                0xffd000,
+                15
+            );
+
+
+            scene.remove(
+                coin.mesh
+            );
+
+
+            coins.splice(
+                i,
+                1
+            );
+
+
+            updateHUD();
+
+            continue;
+
+        }
+
+
+        if (
+            coin.mesh.position.x <
+            -25
+        ) {
+
+            scene.remove(
+                coin.mesh
+            );
+
+            coins.splice(
+                i,
+                1
+            );
+
+        }
+
+    }
+
+}
+
+
+/* =========================================================
+   UPDATE POWERUPS
+========================================================= */
+
+function updatePowerups(dt) {
+
+    for (
+        let i =
+            powerups.length - 1;
+
+        i >= 0;
+
+        i--
+    ) {
+
+        const power =
+            powerups[i];
+
+
+        power.mesh.position.x -=
+            speed * dt;
+
+
+        power.mesh.rotation.x +=
+            dt * 3;
+
+
+        power.mesh.rotation.y +=
+            dt * 4;
+
+
+        if (
+            bird.position.distanceTo(
+                power.mesh.position
+            ) < 1.3
+        ) {
+
+            activatePower(
+                power.type
+            );
+
+
+            createParticles(
+                power.mesh.position,
+
+                power.mesh.material
+                    .color
+                    .getHex(),
+
+                25
+
+            );
+
+
+            scene.remove(
+                power.mesh
+            );
+
+
+            powerups.splice(
+                i,
+                1
+            );
+
+
+            continue;
+
+        }
+
+
+        if (
+            power.mesh.position.x <
+            -25
+        ) {
+
+            scene.remove(
+                power.mesh
+            );
+
+            powerups.splice(
+                i,
+                1
+            );
+
+        }
+
+    }
+
+
+    shieldPower =
+        Math.max(
+            0,
+            shieldPower - dt
+        );
+
+
+    slowPower =
+        Math.max(
+            0,
+            slowPower - dt
+        );
+
+
+    magnetPower =
+        Math.max(
+            0,
+            magnetPower - dt
+        );
+
+
+    updatePowerHUD();
+
+}
+
+
+/* =========================================================
+   ACTIVATE POWER
+========================================================= */
+
+function activatePower(type) {
+
+    if (
+        type === "shield"
+    ) {
+
+        shieldPower = 8;
+
+        showMessage(
+            "SHIELD!"
+        );
+
+    }
+
+
+    if (
+        type === "slow"
+    ) {
+
+        slowPower = 7;
+
+        showMessage(
+            "SLOW MOTION!"
+        );
+
+    }
+
+
+    if (
+        type === "magnet"
+    ) {
+
+        magnetPower = 8;
+
+        showMessage(
+            "MAGNET!"
+        );
+
+    }
+
+
+    playSound(
+        400,
+        .2
+    );
+
+}
+
+
+/* =========================================================
+   PARTICLES
+========================================================= */
+
+function createParticles(
+    position,
+    color,
+    amount
+) {
+
+    for (
+        let i = 0;
+        i < amount;
+        i++
+    ) {
+
+        const particle =
+            new THREE.Mesh(
+
+                new THREE.SphereGeometry(
+                    .06,
+                    8,
+                    8
+                ),
+
+                new THREE.MeshBasicMaterial({
+                    color: color
+                })
+
+            );
+
+
+        particle.position.copy(
+            position
+        );
+
+
+        particle.userData.velocity =
+            new THREE.Vector3(
+
+                (Math.random() - .5) * 5,
+
+                (Math.random() - .5) * 5,
+
+                (Math.random() - .5) * 3
+
+            );
+
+
+        particle.userData.life =
+            1;
+
+
+        scene.add(
+            particle
+        );
+
+
+        particles.push(
+            particle
+        );
+
+    }
+
+}
+
+
+function updateParticles(dt) {
+
+    for (
+        let i =
+            particles.length - 1;
+
+        i >= 0;
+
+        i--
+    ) {
+
+        const particle =
+            particles[i];
+
+
+        particle.position.addScaledVector(
+
+            particle.userData.velocity,
+
+            dt
+
+        );
+
+
+        particle.userData.velocity.y -=
+            5 * dt;
+
+
+        particle.userData.life -=
+            dt * 2;
+
+
+        particle.scale.setScalar(
+
+            Math.max(
+                0,
+                particle.userData.life
+            )
+
+        );
+
+
+        if (
+            particle.userData.life <= 0
+        ) {
+
+            scene.remove(
+                particle
+            );
+
+            particles.splice(
+                i,
+                1
+            );
+
+        }
+
+    }
+
+}
+
+
+/* =========================================================
+   GAME OVER
+========================================================= */
+
+function gameOver() {
+
+    if (
+        gameState !== "playing"
+    ) {
+
+        return;
+
+    }
+
+
+    gameState =
+        "gameover";
+
+
+    playSound(
+        120,
+        .4
+    );
+
+
+    save.coins +=
+        gameCoins;
+
+
+    if (
+        score > save.best
+    ) {
+
+        save.best =
+            score;
+
+    }
+
+
+    if (
+        score >= 20
+    ) {
+
+        save.score20 =
+            true;
+
+    }
+
+
+    if (
+        score >= 100
+    ) {
+
+        save.score100 =
+            true;
+
+    }
+
+
+    if (
+        save.coins >= 50
+    ) {
+
+        save.coin50 =
+            true;
+
+    }
+
+
+    saveData();
+
+
+    document.getElementById(
+        "finalScore"
+    ).textContent =
+        score;
+
+
+    document.getElementById(
+        "finalBest"
+    ).textContent =
+        save.best;
+
+
+    document.getElementById(
+        "finalCoins"
+    ).textContent =
+        gameCoins;
+
+
+    document
+        .getElementById("gameOver")
+        .classList.remove(
+            "hidden"
+        );
+
+
+    updateHUD();
+
+}
+
+
+/* =========================================================
+   HUD
+========================================================= */
+
+function updateHUD() {
+
+    document.getElementById(
+        "score"
+    ).textContent =
+        score;
+
+
+    document.getElementById(
+        "best"
+    ).textContent =
+        save.best;
+
+
+    document.getElementById(
+        "coins"
+    ).textContent =
+        save.coins +
+        gameCoins;
+
+}
+
+
+function updatePowerHUD() {
+
+    document.getElementById(
+        "shield"
+    ).textContent =
+        Math.ceil(
+            shieldPower
+        );
+
+
+    document.getElementById(
+        "slow"
+    ).textContent =
+        Math.ceil(
+            slowPower
+        );
+
+
+    document.getElementById(
+        "magnet"
+    ).textContent =
+        Math.ceil(
+            magnetPower
+        );
+
+}
+
+
+/* =========================================================
+   PAUSE
+========================================================= */
+
+function pauseGame() {
+
+    if (
+        gameState !== "playing"
+    ) {
+
+        return;
+
+    }
+
+
+    gameState =
+        "paused";
+
+
+    document
+        .getElementById(
+            "pauseScreen"
+        )
+        .classList.remove(
+            "hidden"
+        );
+
+}
+
+
+function resumeGame() {
+
+    if (
+        gameState !== "paused"
+    ) {
+
+        return;
+
+    }
+
+
+    gameState =
+        "playing";
+
+
+    document
+        .getElementById(
+            "pauseScreen"
+        )
+        .classList.add(
+            "hidden"
+        );
+
+
+    clock.getDelta();
+
+}
+
+
+/* =========================================================
+   MENU
+========================================================= */
+
+function hideScreens() {
+
+    document
+        .querySelectorAll(".screen")
+        .forEach(
+            screen => {
+
+                screen.classList.add(
+                    "hidden"
+                );
+
+            }
+        );
+
+}
+
+
+function showMenu() {
+
+    gameState =
+        "menu";
+
+
+    clearObjects();
+
+    hideScreens();
+
+
+    document
+        .getElementById("menu")
+        .classList.remove(
+            "hidden"
+        );
+
+}
+
+
+/* =========================================================
+   MESSAGE
+========================================================= */
+
+let messageTimer;
+
+
+function showMessage(text) {
+
+    const element =
+        document.getElementById(
+            "message"
+        );
+
+
+    element.textContent =
+        text;
+
+
+    clearTimeout(
+        messageTimer
+    );
+
+
+    messageTimer =
+        setTimeout(
+            function() {
+
+                element.textContent =
+                    "";
+
+            },
+            1200
+        );
+
+}
+
+
+/* =========================================================
+   SHOP
+========================================================= */
+
+function buyItem(
+    name,
+    price
+) {
+
+    if (
+        save[name]
+    ) {
+
+        showMessage(
+            "ALREADY OWNED"
+        );
+
+        return;
+
+    }
+
+
+    if (
+        save.coins < price
+    ) {
+
+        showMessage(
+            "NOT ENOUGH COINS"
+        );
+
+        return;
+
+    }
+
+
+    save.coins -=
+        price;
+
+
+    save[name] =
+        true;
+
+
+    saveData();
+
+
+    updateShop();
+
+    showMessage(
+        "PURCHASED!"
+    );
+
+}
+
+
+function updateShop() {
+
+    document.getElementById(
+        "shopCoins"
+    ).textContent =
+        save.coins;
+
+}
+
+
+/* =========================================================
+   SETTINGS
+========================================================= */
+
+function updateSettings() {
+
+    document.getElementById(
+        "soundToggle"
+    ).checked =
+        save.sound;
+
+
+    document.getElementById(
+        "nightToggle"
+    ).checked =
+        save.night;
+
+}
+
+
+/* =========================================================
+   MISSIONS
+========================================================= */
+
+function updateMissions() {
+
+    document.getElementById(
+        "mission1"
+    ).textContent =
+        save.games > 0
+            ? "1 / 1"
+            : "0 / 1";
+
+
+    document.getElementById(
+        "mission2"
+    ).textContent =
+        save.score20
+            ? "20 / 20"
+            : Math.min(
+                score,
+                20
+            ) +
+            " / 20";
+
+
+    document.getElementById(
+        "mission3"
+    ).textContent =
+        save.coin50
+            ? "50 / 50"
+            : Math.min(
+                save.coins,
+                50
+            ) +
+            " / 50";
+
+
+    document.getElementById(
+        "mission4"
+    ).textContent =
+        save.score100
+            ? "100 / 100"
+            : Math.min(
+                score,
+                100
+            ) +
+            " / 100";
+
+}
+
+
+/* =========================================================
+   SOUND
+========================================================= */
+
+function playSound(
+    frequency,
+    duration
+) {
+
+    if (!save.sound)
+        return;
+
+
+    try {
+
+        if (!audioContext) {
+
+            audioContext =
+                new (
+                    window.AudioContext ||
+                    window.webkitAudioContext
+                )();
+
+        }
+
+
+        const oscillator =
+            audioContext.createOscillator();
+
+
+        const gain =
+            audioContext.createGain();
+
+
+        oscillator.connect(
+            gain
+        );
+
+
+        gain.connect(
+            audioContext.destination
+        );
+
+
+        oscillator.frequency.value =
+            frequency;
+
+
+        oscillator.type =
+            "square";
+
+
+        gain.gain.setValueAtTime(
+            .08,
+            audioContext.currentTime
+        );
+
+
+        gain.gain.exponentialRampToValueAtTime(
+
+            .001,
+
+            audioContext.currentTime +
+            duration
+
+        );
+
+
+        oscillator.start();
+
+
+        oscillator.stop(
+
+            audioContext.currentTime +
+            duration
+
+        );
+
+    }
+    catch (error) {
+
+        console.log(
+            "Audio unavailable"
+        );
+
+    }
+
+}
+
+
+/* =========================================================
+   EVENTS
+========================================================= */
+
+function setupEvents() {
+
+    document.getElementById(
+        "playBtn"
+    ).onclick =
+        startGame;
+
+
+    document.getElementById(
+        "againBtn"
+    ).onclick =
+        startGame;
+
+
+    document.getElementById(
+        "gameOverMenuBtn"
+    ).onclick =
+        showMenu;
+
+
+    document.getElementById(
+        "pauseBtn"
+    ).onclick =
+        pauseGame;
+
+
+    document.getElementById(
+        "resumeBtn"
+    ).onclick =
+        resumeGame;
+
+
+    document.getElementById(
+        "restartBtn"
+    ).onclick =
+        startGame;
+
+
+    document.getElementById(
+        "pauseMenuBtn"
+    ).onclick =
+        showMenu;
+
+
+    /* DIFFICULTY */
+
+    document
+        .querySelectorAll(
+            ".difficultyBtn"
+        )
+        .forEach(
+            button => {
+
+                button.onclick =
+                    function() {
+
+                        difficulty =
+                            button.dataset.mode;
+
+
+                        document
+                            .getElementById(
+                                "modeText"
+                            )
+                            .textContent =
+                            difficulty
+                                .toUpperCase();
+
+
+                        showMessage(
+                            difficulty
+                                .toUpperCase()
+                        );
+
+                    };
+
+            }
+        );
+
+
+    /* CUSTOMIZE */
+
+    document.getElementById(
+        "customizeBtn"
+    ).onclick =
+        function() {
+
+            hideScreens();
+
+            document
+                .getElementById(
+                    "customizeScreen"
+                )
+                .classList.remove(
+                    "hidden"
+                );
+
+        };
+
+
+    document.getElementById(
+        "customizeBackBtn"
+    ).onclick =
+        showMenu;
+
+
+    document
+        .querySelectorAll(
+            ".colorBtn"
+        )
+        .forEach(
+            button => {
+
+                button.onclick =
+                    function() {
+
+                        save.selectedColor =
+                            button.dataset.color;
+
+                        saveData();
+
+                        showMessage(
+                            "BIRD CHANGED!"
+                        );
+
+                    };
+
+            }
+        );
+
+
+    /* SHOP */
+
+    document.getElementById(
+        "shopBtn"
+    ).onclick =
+        function() {
+
+            hideScreens();
+
+            updateShop();
+
+            document
+                .getElementById(
+                    "shopScreen"
+                )
+                .classList.remove(
+                    "hidden"
+                );
+
+        };
+
+
+    document.getElementById(
+        "shopBackBtn"
+    ).onclick =
+        showMenu;
+
+
+    document.getElementById(
+        "blueShop"
+    ).onclick =
+        function() {
+
+            if (!save.blue) {
+
+                buyItem(
+                    "blue",
+                    50
+                );
+
+            }
+            else {
+
+                save.selectedColor =
+                    "3399ff";
+
+                saveData();
+
+            }
+
+        };
+
+
+    document.getElementById(
+        "purpleShop"
+    ).onclick =
+        function() {
+
+            if (!save.purple) {
+
+                buyItem(
+                    "purple",
+                    100
+                );
+
+            }
+            else {
+
+                save.selectedColor =
+                    "bb55ff";
+
+                saveData();
+
+            }
+
+        };
+
+
+    document.getElementById(
+        "greenShop"
+    ).onclick =
+        function() {
+
+            if (!save.green) {
+
+                buyItem(
+                    "green",
+                    150
+                );
+
+            }
+            else {
+
+                save.selectedColor =
+                    "44dd66";
+
+                saveData();
+
+            }
+
+        };
+
+
+    document.getElementById(
+        "shieldShop"
+    ).onclick =
+        function() {
+
+            buyItem(
+                "startingShield",
+                200
+            );
+
+        };
+
+
+    /* MISSIONS */
+
+    document.getElementById(
+        "missionsBtn"
+    ).onclick =
+        function() {
+
+            hideScreens();
+
+            updateMissions();
+
+            document
+                .getElementById(
+                    "missionsScreen"
+                )
+                .classList.remove(
+                    "hidden"
+                );
+
+        };
+
+
+    document.getElementById(
+        "missionsBackBtn"
+    ).onclick =
+        showMenu;
+
+
+    /* SETTINGS */
+
+    document.getElementById(
+        "settingsBtn"
+    ).onclick =
+        function() {
+
+            hideScreens();
+
+            updateSettings();
+
+            document
+                .getElementById(
+                    "settingsScreen"
+                )
+                .classList.remove(
+                    "hidden"
+                );
+
+        };
+
+
+    document.getElementById(
+        "settingsBackBtn"
+    ).onclick =
+        showMenu;
+
+
+    document.getElementById(
+        "soundToggle"
+    ).onchange =
+        function(event) {
+
+            save.sound =
+                event.target.checked;
+
+            saveData();
+
+        };
+
+
+    document.getElementById(
+        "nightToggle"
+    ).onchange =
+        function(event) {
+
+            save.night =
+                event.target.checked;
+
+            saveData();
+
+            updateSky();
+
+        };
+
+
+    /* FULLSCREEN */
+
+    document.getElementById(
+        "fullscreenBtn"
+    ).onclick =
+        function() {
+
+            if (
+                !document.fullscreenElement
+            ) {
+
+                document.documentElement
+                    .requestFullscreen()
+                    .catch(
+                        () => {}
+                    );
+
+            }
+            else {
+
+                document
+                    .exitFullscreen()
+                    .catch(
+                        () => {}
+                    );
+
+            }
+
+        };
+
+
+    /* KEYBOARD */
+
+    document.addEventListener(
+        "keydown",
+        function(event) {
+
+            if (
+                event.code === "Space" ||
+                event.code === "ArrowUp"
+            ) {
+
+                event.preventDefault();
+
+                flap();
+
+            }
+
+
+            if (
+                event.code === "Escape"
+            ) {
+
+                if (
+                    gameState === "playing"
+                ) {
+
+                    pauseGame();
+
+                }
+                else if (
+                    gameState === "paused"
+                ) {
+
+                    resumeGame();
+
+                }
+
+            }
+
+        }
+    );
+
+
+    /* MOUSE / TOUCH */
+
+    renderer.domElement.addEventListener(
+        "pointerdown",
+        function() {
+
+            flap();
+
+        }
+    );
+
+
+    window.addEventListener(
+        "resize",
+        resize
+    );
+
+}
+
+
+/* =========================================================
+   DIFFICULTY PROGRESSION
+========================================================= */
+
+function updateDifficulty(dt) {
+
+    difficultyTimer +=
+        dt;
+
+
+    if (
+        difficultyTimer >= 5
+    ) {
+
+        speed =
+            Math.min(
+                13,
+                speed + .15
+            );
+
+
+        difficultyTimer =
+            0;
+
+    }
+
+}
+
+
+/* =========================================================
+   CAMERA
+========================================================= */
+
+function updateCamera(dt) {
+
+    if (!bird)
+        return;
+
+
+    camera.position.y +=
+
+        (
+
+            bird.position.y +
+            1 -
+            camera.position.y
+
+        ) *
+
+        dt *
+        3;
+
+
+    camera.lookAt(
+        0,
+        1,
+        0
+    );
+
+}
+
+
+/* =========================================================
+   RESIZE
+========================================================= */
+
+function resize() {
+
+    camera.aspect =
+        window.innerWidth /
+        window.innerHeight;
+
+
+    camera.updateProjectionMatrix();
+
+
+    renderer.setSize(
+        window.innerWidth,
+        window.innerHeight
+    );
+
+}
+
+
+/* =========================================================
+   GAME LOOP
+========================================================= */
+
+function animate() {
+
+    requestAnimationFrame(
+        animate
+    );
+
+
+    const dt =
+        Math.min(
+            clock.getDelta(),
+            .05
+        );
+
+
+    if (
+        gameState === "playing"
+    ) {
+
+        pipeTimer +=
+            dt;
+
+
+        const interval =
+            Math.max(
+
+                difficultySettings[
+                    difficulty
+                ].interval,
+
+                1 -
+                score * .002
+
+            );
+
+
+        if (
+            pipeTimer >= interval
+        ) {
+
+            spawnPipe();
+
+            pipeTimer = 0;
+
+        }
+
+
+        updateDifficulty(
+            dt
+        );
+
+
+        updateBird(
+            dt
+        );
+
+
+        updatePipes(
+            dt
+        );
+
+
+        updateCoins(
+            dt
+        );
+
+
+        updatePowerups(
+            dt
+        );
+
+
+        updateCamera(
+            dt
+        );
+
+    }
+
+
+    updateClouds(
+        dt
+    );
+
+
+    updateParticles(
+        dt
+    );
+
+
+    renderer.render(
+        scene,
+        camera
+    );
+
+}
+
+
+/* =========================================================
+   START
+========================================================= */
+
+init();

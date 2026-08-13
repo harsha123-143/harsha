@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+    <title>Sky Bird 3D</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<div id="game"></div>
+
+<div id="hud">
+    <div class="hudBox">
+        <small>SCORE</small>
+        <b id="score">0</b>
+    </div>
+
+    <div class="hudBox">
+        <small>BEST</small>
+        <b id="best">0</b>
+    </div>
+
+    <div class="hudBox">
+        <small>COINS</small>
+        <b id="coins">0</b>
+    </div>
+</div>
+
+<button id="pauseBtn">Ⅱ</button>
+
+<div id="powerHud">
+    <span>🛡️ <b id="shield">0</b></span>
+    <span>⚡ <b id="slow">0</b></span>
+    <span>🧲 <b id="magnet">0</b></span>
+</div>
+
+<div id="message"></div>
+
+
+<!-- MAIN MENU -->
+
+<div id="menu" class="screen">
+    <div class="panel">
+
+        <h1>SKY BIRD 3D</h1>
+
+        <p class="subtitle">
+            Fly • Collect • Survive
+        </p>
+
+        <button id="playBtn">PLAY</button>
+
+        <div class="difficulty">
+            <h3>DIFFICULTY</h3>
+
+            <button class="difficultyBtn" data-mode="easy">
+                EASY
+            </button>
+
+            <button class="difficultyBtn" data-mode="normal">
+                NORMAL
+            </button>
+
+            <button class="difficultyBtn" data-mode="hard">
+                HARD
+            </button>
+
+            <p id="modeText">NORMAL</p>
+        </div>
+
+        <button id="customizeBtn">
+            CUSTOMIZE
+        </button>
+
+        <button id="shopBtn">
+            SHOP
+        </button>
+
+        <button id="missionsBtn">
+            MISSIONS
+        </button>
+
+        <button id="settingsBtn">
+            SETTINGS
+        </button>
+
+        <p class="help">
+            SPACE / ↑ / CLICK / TAP = FLY
+        </p>
+
+    </div>
+</div>
+
+
+<!-- GAME OVER -->
+
+<div id="gameOver" class="screen hidden">
+    <div class="panel">
+
+        <h1>GAME OVER</h1>
+
+        <p>YOUR SCORE</p>
+        <h2 id="finalScore">0</h2>
+
+        <p>BEST SCORE</p>
+        <h2 id="finalBest">0</h2>
+
+        <p>COINS</p>
+        <h2 id="finalCoins">0</h2>
+
+        <button id="againBtn">
+            PLAY AGAIN
+        </button>
+
+        <button id="gameOverMenuBtn">
+            MENU
+        </button>
+
+    </div>
+</div>
+
+
+<!-- PAUSE -->
+
+<div id="pauseScreen" class="screen hidden">
+    <div class="panel">
+
+        <h1>PAUSED</h1>
+
+        <button id="resumeBtn">
+            RESUME
+        </button>
+
+        <button id="restartBtn">
+            RESTART
+        </button>
+
+        <button id="pauseMenuBtn">
+            MENU
+        </button>
+
+    </div>
+</div>
+
+
+<!-- CUSTOMIZE -->
+
+<div id="customizeScreen" class="screen hidden">
+    <div class="panel">
+
+        <h1>CUSTOMIZE</h1>
+
+        <p>CHOOSE BIRD</p>
+
+        <div class="birdGrid">
+
+            <button
+                class="colorBtn"
+                data-color="ffd21f">
+                🟡
+            </button>
+
+            <button
+                class="colorBtn"
+                data-color="ff3333">
+                🔴
+            </button>
+
+            <button
+                class="colorBtn"
+                data-color="3399ff">
+                🔵
+            </button>
+
+            <button
+                class="colorBtn"
+                data-color="44dd66">
+                🟢
+            </button>
+
+            <button
+                class="colorBtn"
+                data-color="bb55ff">
+                🟣
+            </button>
+
+            <button
+                class="colorBtn"
+                data-color="ffffff">
+                ⚪
+            </button>
+
+        </div>
+
+        <button id="customizeBackBtn">
+            BACK
+        </button>
+
+    </div>
+</div>
+
+
+<!-- SHOP -->
+
+<div id="shopScreen" class="screen hidden">
+    <div class="panel">
+
+        <h1>SHOP</h1>
+
+        <p>
+            Coins:
+            <b id="shopCoins">0</b>
+        </p>
+
+        <button id="blueShop">
+            BLUE BIRD — 50
+        </button>
+
+        <button id="purpleShop">
+            PURPLE BIRD — 100
+        </button>
+
+        <button id="greenShop">
+            GREEN BIRD — 150
+        </button>
+
+        <button id="shieldShop">
+            STARTING SHIELD — 200
+        </button>
+
+        <button id="shopBackBtn">
+            BACK
+        </button>
+
+    </div>
+</div>
+
+
+<!-- MISSIONS -->
+
+<div id="missionsScreen" class="screen hidden">
+    <div class="panel">
+
+        <h1>MISSIONS</h1>
+
+        <div class="mission">
+            <b>FIRST FLIGHT</b>
+            <p>Play 1 game</p>
+            <span id="mission1">0 / 1</span>
+        </div>
+
+        <div class="mission">
+            <b>GOOD FLYER</b>
+            <p>Reach 20 score</p>
+            <span id="mission2">0 / 20</span>
+        </div>
+
+        <div class="mission">
+            <b>COIN COLLECTOR</b>
+            <p>Collect 50 coins</p>
+            <span id="mission3">0 / 50</span>
+        </div>
+
+        <div class="mission">
+            <b>MASTER FLYER</b>
+            <p>Reach 100 score</p>
+            <span id="mission4">0 / 100</span>
+        </div>
+
+        <button id="missionsBackBtn">
+            BACK
+        </button>
+
+    </div>
+</div>
+
+
+<!-- SETTINGS -->
+
+<div id="settingsScreen" class="screen hidden">
+    <div class="panel">
+
+        <h1>SETTINGS</h1>
+
+        <label class="setting">
+            SOUND
+            <input id="soundToggle" type="checkbox">
+        </label>
+
+        <label class="setting">
+            NIGHT MODE
+            <input id="nightToggle" type="checkbox">
+        </label>
+
+        <button id="fullscreenBtn">
+            FULLSCREEN
+        </button>
+
+        <button id="settingsBackBtn">
+            BACK
+        </button>
+
+    </div>
+</div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="script.js"></script>
+
+</body>
+</html>
